@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#7C3AED" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="FinTrack" />
+  <meta name="description" content="Aplikasi keuangan pribadi lengkap" />
+  <title>FinTrack – Keuangan Pribadi</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%237C3AED'/><text y='.9em' font-size='72' x='12'>💰</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { height: 100%; overflow: hidden; background: #0A0E27; }
+    :root {
+      --navy: #0A0E27; --navy2: #12183A; --navy3: #1A2250;
+      --violet: #7C3AED; --violet2: #9D5FFF; --violet3: #C4A3FF;
+      --coral: #FF4D6D; --coral2: #FF7A93;
+      --emerald: #00D68F; --emerald2: #33E8AA;
+      --amber: #FFB627; --amber2: #FFD080;
+      --text1: #F0F2FF; --text2: #A8B2E0; --text3: #6B7AB8;
+      --card: #1A2250; --card2: #222C5A;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    body { font-family: 'Inter', sans-serif; color: var(--text1); }
+    .app {
+      width: 100%; max-width: 480px; margin: 0 auto;
+      height: 100vh; display: flex; flex-direction: column;
+      background: var(--navy); position: relative; overflow: hidden;
+    }
+    /* ── SCREENS ── */
+    .screen { display: none; flex-direction: column; flex: 1; overflow: hidden; animation: fadeSlide 0.3s ease; }
+    .screen.active { display: flex; }
+    @keyframes fadeSlide { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+    /* ── TOPBAR ── */
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: calc(16px + var(--safe-top)) 20px 12px; flex-shrink: 0;
+      background: var(--navy);
+    }
+    .topbar-title { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; color: var(--text1); }
+    .topbar-sub { font-size: 12px; color: var(--text2); margin-top: 2px; }
+    .avatar {
+      width: 40px; height: 40px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--violet), var(--coral));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; font-weight: 700; color: #fff; flex-shrink: 0;
+    }
+    /* ── SCROLL BODY ── */
+    .scroll-body {
+      flex: 1; overflow-y: auto; padding: 0 16px;
+      padding-bottom: calc(90px + var(--safe-bottom));
+      -webkit-overflow-scrolling: touch; scrollbar-width: none;
+    }
+    .scroll-body::-webkit-scrollbar { display: none; }
+    /* ── BALANCE CARD ── */
+    .balance-card {
+      background: linear-gradient(135deg, var(--violet) 0%, #3B1D9E 50%, #c0255a 140%);
+      border-radius: 24px; padding: 24px; margin-bottom: 16px;
+      position: relative; overflow: hidden;
+    }
+    .balance-card::before {
+      content: ''; position: absolute; top: -30px; right: -30px;
+      width: 130px; height: 130px; border-radius: 50%;
+      background: rgba(255,255,255,0.07);
+    }
+    .balance-card::after {
+      content: ''; position: absolute; bottom: -40px; left: 20px;
+      width: 95px; height: 95px; border-radius: 50%;
+      background: rgba(255,255,255,0.05);
+    }
+    .bal-label { font-size: 11px; color: rgba(255,255,255,0.7); letter-spacing: 0.6px; text-transform: uppercase; margin-bottom: 6px; }
+    .bal-amount { font-family: 'Syne', sans-serif; font-size: 32px; font-weight: 800; color: #fff; letter-spacing: -1px; position: relative; z-index: 1; }
+    .bal-month { font-size: 12px; color: rgba(255,255,255,0.65); margin-top: 4px; }
+    .bal-row { display: flex; gap: 12px; margin-top: 18px; position: relative; z-index: 1; }
+    .bal-pill { flex: 1; background: rgba(255,255,255,0.13); border-radius: 14px; padding: 10px 12px; display: flex; align-items: center; gap: 8px; }
+    .bal-pill-icon { width: 30px; height: 30px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+    .pill-in .bal-pill-icon { background: rgba(0,214,143,0.25); }
+    .pill-out .bal-pill-icon { background: rgba(255,77,109,0.25); }
+    .bal-pill-val { font-size: 13px; font-weight: 700; color: #fff; }
+    .bal-pill-lbl { font-size: 10px; color: rgba(255,255,255,0.6); }
+    /* ── SECTION TITLE ── */
+    .section-title { font-size: 12px; font-weight: 600; color: var(--text2); margin: 16px 0 10px; text-transform: uppercase; letter-spacing: 0.6px; }
+    /* ── QUICK ACTIONS ── */
+    .quick-actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
+    .qa-btn {
+      background: var(--card); border-radius: 18px; padding: 14px 6px;
+      display: flex; flex-direction: column; align-items: center; gap: 7px;
+      cursor: pointer; border: none; color: var(--text1);
+      transition: transform 0.18s, background 0.18s; -webkit-user-select: none;
+    }
+    .qa-btn:active { transform: scale(0.93); background: var(--card2); }
+    .qa-icon { width: 38px; height: 38px; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+    .qa-label { font-size: 10px; color: var(--text2); font-weight: 500; text-align: center; line-height: 1.3; }
+    /* ── TRANSACTIONS ── */
+    .txn-list { display: flex; flex-direction: column; gap: 8px; }
+    .txn-item {
+      background: var(--card); border-radius: 16px; padding: 14px 16px;
+      display: flex; align-items: center; gap: 12px;
+      transition: background 0.18s; cursor: pointer;
+    }
+    .txn-item:active { background: var(--card2); }
+    .txn-icon { width: 44px; height: 44px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+    .txn-info { flex: 1; min-width: 0; }
+    .txn-name { font-size: 14px; font-weight: 600; color: var(--text1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .txn-cat { font-size: 12px; color: var(--text3); margin-top: 2px; }
+    .txn-amount { font-size: 15px; font-weight: 700; flex-shrink: 0; }
+    .txn-amount.in { color: var(--emerald); }
+    .txn-amount.out { color: var(--coral); }
+    /* ── TIP CARD ── */
+    .tip-card {
+      background: linear-gradient(135deg, rgba(255,182,39,0.1), rgba(255,77,109,0.07));
+      border: 1px solid rgba(255,182,39,0.2); border-radius: 16px;
+      padding: 14px; margin-bottom: 16px; display: flex; gap: 12px; align-items: flex-start;
+    }
+    .tip-icon { font-size: 22px; flex-shrink: 0; margin-top: 2px; }
+    .tip-text { font-size: 12px; color: var(--text2); line-height: 1.65; }
+    .tip-text strong { color: var(--amber2); font-weight: 600; }
+    /* ── GREETING BADGE ── */
+    .greeting-time { font-size: 12px; color: var(--violet3); font-weight: 600; background: rgba(124,58,237,0.18); padding: 4px 10px; border-radius: 8px; display: inline-block; margin-bottom: 8px; }
+    /* ── NAV BAR ── */
+    .nav-bar {
+      background: var(--navy2); border-top: 1px solid rgba(255,255,255,0.07);
+      display: flex; justify-content: space-around;
+      padding: 10px 0 calc(10px + var(--safe-bottom));
+      flex-shrink: 0; position: relative; z-index: 5;
+    }
+    .nav-item {
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      cursor: pointer; padding: 6px 18px; border-radius: 12px;
+      border: none; background: transparent; color: var(--text3);
+      transition: color 0.2s; -webkit-user-select: none;
+    }
+    .nav-item.active { color: var(--violet2); }
+    .nav-item i { font-size: 22px; }
+    .nav-item span { font-size: 10px; font-weight: 500; }
+    /* ── CHART CARD ── */
+    .chart-card { background: var(--card); border-radius: 20px; padding: 18px; margin-bottom: 16px; }
+    .chart-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .chart-title { font-size: 15px; font-weight: 600; color: var(--text1); }
+    .month-tabs { display: flex; gap: 6px; }
+    .month-tab { font-size: 11px; padding: 5px 12px; border-radius: 8px; cursor: pointer; border: none; background: transparent; color: var(--text3); font-weight: 500; transition: all 0.18s; font-family: 'Inter', sans-serif; }
+    .month-tab.active { background: var(--violet); color: #fff; }
+    /* ── CATEGORY GRID ── */
+    .cat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+    .cat-card { background: var(--card); border-radius: 16px; padding: 14px; }
+    .cat-icon { font-size: 24px; margin-bottom: 8px; }
+    .cat-name { font-size: 12px; color: var(--text2); margin-bottom: 4px; }
+    .cat-amt { font-size: 15px; font-weight: 700; color: var(--text1); }
+    .cat-bar { height: 4px; background: rgba(255,255,255,0.1); border-radius: 2px; margin-top: 8px; overflow: hidden; }
+    .cat-bar-fill { height: 100%; border-radius: 2px; transition: width 0.9s ease; }
+    /* ── HEALTH SCORE ── */
+    .health-score { background: var(--card); border-radius: 20px; padding: 20px; margin-bottom: 16px; display: flex; align-items: center; gap: 16px; }
+    .score-ring { width: 76px; height: 76px; flex-shrink: 0; position: relative; }
+    .score-ring svg { width: 76px; height: 76px; }
+    .score-number { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; color: var(--emerald); }
+    .health-info { flex: 1; }
+    .health-title { font-size: 16px; font-weight: 700; color: var(--text1); margin-bottom: 5px; }
+    .health-desc { font-size: 12px; color: var(--text2); line-height: 1.6; }
+    /* ── HEALTH METRICS ── */
+    .health-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+    .hm-card { background: var(--card); border-radius: 16px; padding: 16px; }
+    .hm-label { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+    .hm-value { font-family: 'Syne', sans-serif; font-size: 24px; font-weight: 800; color: var(--text1); }
+    .hm-sub { font-size: 11px; margin-top: 5px; font-weight: 500; }
+    .hm-sub.good { color: var(--emerald); }
+    .hm-sub.warn { color: var(--amber); }
+    .hm-sub.bad { color: var(--coral); }
+    /* ── DEBT ITEMS ── */
+    .debt-item { background: var(--card); border-radius: 16px; padding: 16px; margin-bottom: 8px; }
+    .debt-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .debt-name { font-size: 14px; font-weight: 600; color: var(--text1); }
+    .debt-rate { font-size: 12px; color: var(--amber); background: rgba(255,182,39,0.13); padding: 3px 9px; border-radius: 7px; font-weight: 600; }
+    .debt-progress { height: 6px; background: rgba(255,255,255,0.08); border-radius: 3px; overflow: hidden; margin-bottom: 7px; }
+    .debt-progress-fill { height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--violet), var(--coral)); transition: width 1s ease; }
+    .debt-meta { display: flex; justify-content: space-between; font-size: 11px; color: var(--text3); }
+    /* ── INVEST ── */
+    .invest-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+    .invest-card {
+      background: var(--card); border-radius: 16px; padding: 14px;
+      cursor: pointer; border: 1px solid transparent;
+      transition: transform 0.2s, background 0.2s, border-color 0.2s;
+    }
+    .invest-card:active { transform: scale(0.97); background: var(--card2); }
+    .invest-icon { font-size: 26px; margin-bottom: 8px; }
+    .invest-name { font-size: 13px; font-weight: 600; color: var(--text1); margin-bottom: 4px; }
+    .invest-return { font-size: 12px; font-weight: 700; }
+    .invest-return.pos { color: var(--emerald); }
+    .invest-return.neg { color: var(--coral); }
+    .invest-val { font-size: 14px; font-weight: 700; color: var(--text1); margin-top: 6px; }
+    .invest-badge { font-size: 10px; padding: 3px 8px; border-radius: 6px; margin-top: 5px; display: inline-block; font-weight: 600; }
+    .badge-low { background: rgba(0,214,143,0.15); color: var(--emerald); }
+    .badge-med { background: rgba(255,182,39,0.15); color: var(--amber); }
+    .badge-hi { background: rgba(255,77,109,0.15); color: var(--coral); }
+    .invest-alloc { background: var(--card); border-radius: 20px; padding: 18px; margin-bottom: 16px; }
+    .alloc-row { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .alloc-dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+    .alloc-name { flex: 1; font-size: 13px; color: var(--text2); }
+    .alloc-pct { font-size: 13px; font-weight: 700; color: var(--text1); min-width: 32px; text-align: right; }
+    .alloc-bar-wrap { height: 8px; background: rgba(255,255,255,0.08); border-radius: 4px; overflow: hidden; flex: 2; }
+    .alloc-bar-fill { height: 100%; border-radius: 4px; transition: width 1s ease; }
+    /* ── ADD FAB ── */
+    .add-fab {
+      position: absolute; bottom: calc(80px + var(--safe-bottom)); right: 20px;
+      width: 56px; height: 56px; border-radius: 18px;
+      background: linear-gradient(135deg, var(--violet), var(--coral));
+      border: none; cursor: pointer; display: flex; align-items: center; justify-content: center;
+      font-size: 28px; color: #fff;
+      box-shadow: 0 8px 28px rgba(124,58,237,0.5);
+      transition: transform 0.22s; z-index: 10;
+    }
+    .add-fab:active { transform: scale(0.93) rotate(90deg); }
+    /* ── MODAL ── */
+    .modal-overlay {
+      position: absolute; inset: 0; background: rgba(10,14,39,0.88);
+      display: none; align-items: flex-end; z-index: 20;
+      border-radius: inherit;
+    }
+    .modal-overlay.open { display: flex; animation: slideUp 0.3s ease; }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: translateY(0); } }
+    .modal-sheet {
+      background: var(--navy2); border-radius: 28px 28px 0 0;
+      padding: 24px 20px calc(24px + var(--safe-bottom)) 20px;
+      width: 100%; border-top: 1px solid rgba(255,255,255,0.09);
+    }
+    .modal-title { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; color: var(--text1); margin-bottom: 20px; }
+    .modal-close { position: absolute; top: 22px; right: 20px; background: var(--card); border: none; color: var(--text2); border-radius: 10px; width: 34px; height: 34px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+    .type-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+    .type-btn { padding: 13px; border-radius: 14px; border: 1.5px solid rgba(255,255,255,0.1); background: transparent; color: var(--text2); font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.18s; font-family: 'Inter', sans-serif; }
+    .type-btn.active-in { border-color: var(--emerald); background: rgba(0,214,143,0.1); color: var(--emerald); }
+    .type-btn.active-out { border-color: var(--coral); background: rgba(255,77,109,0.1); color: var(--coral); }
+    .field-label { font-size: 12px; color: var(--text2); margin-bottom: 6px; font-weight: 500; }
+    .field-input {
+      width: 100%; background: var(--card); border: 1.5px solid rgba(255,255,255,0.08);
+      border-radius: 14px; padding: 13px 16px; color: var(--text1);
+      font-size: 16px; font-family: 'Inter', sans-serif; outline: none;
+      transition: border-color 0.18s; margin-bottom: 14px;
+    }
+    .field-input:focus { border-color: var(--violet2); }
+    .field-input::placeholder { color: var(--text3); }
+    .cat-select { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+    .cat-chip { padding: 7px 13px; border-radius: 10px; border: 1.5px solid rgba(255,255,255,0.08); background: var(--card); color: var(--text3); font-size: 12px; font-weight: 500; cursor: pointer; transition: all 0.18s; font-family: 'Inter', sans-serif; }
+    .cat-chip.selected { border-color: var(--violet2); background: rgba(124,58,237,0.15); color: var(--violet3); }
+    .submit-btn {
+      width: 100%; padding: 16px; border-radius: 16px;
+      background: linear-gradient(135deg, var(--violet), var(--coral));
+      border: none; color: #fff; font-size: 16px; font-weight: 700;
+      cursor: pointer; font-family: 'Syne', sans-serif; letter-spacing: 0.3px;
+      transition: opacity 0.18s, transform 0.18s;
+    }
+    .submit-btn:active { opacity: 0.88; transform: scale(0.98); }
+    /* ── GREEN INVEST CARD ── */
+    .balance-card.invest-top {
+      background: linear-gradient(135deg, #0F4C35 0%, #1A6B4A 55%, #00C877 140%);
+    }
+    /* ── TOAST ── */
+    .toast {
+      position: absolute; bottom: calc(90px + var(--safe-bottom) + 10px); left: 50%; transform: translateX(-50%) translateY(20px);
+      background: var(--emerald); color: #04342C; padding: 10px 20px; border-radius: 12px;
+      font-size: 13px; font-weight: 700; white-space: nowrap;
+      opacity: 0; transition: all 0.3s; z-index: 30; pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- ═══════════════ BERANDA ═══════════════ -->
+  <div id="screen-home" class="screen active">
+    <div class="topbar">
+      <div>
+        <div class="greeting-time" id="greeting-badge">🌅 Selamat Pagi</div>
+        <div class="topbar-title" id="greeting-name">Hi, Wahyu 👋</div>
+        <div class="topbar-sub" id="topbar-date">Memuat tanggal...</div>
+      </div>
+      <div class="avatar">W</div>
+    </div>
+    <div class="scroll-body">
+      <div class="balance-card">
+        <div class="bal-label">💳 Saldo Utama</div>
+        <div class="bal-amount" id="saldo-display">Rp 0</div>
+        <div class="bal-month" id="saldo-delta">Menghitung...</div>
+        <div class="bal-row">
+          <div class="bal-pill pill-in">
+            <div class="bal-pill-icon">💚</div>
+            <div>
+              <div class="bal-pill-val" id="total-in-display">Rp 0</div>
+              <div class="bal-pill-lbl">Pemasukan</div>
+            </div>
+          </div>
+          <div class="bal-pill pill-out">
+            <div class="bal-pill-icon">🔴</div>
+            <div>
+              <div class="bal-pill-val" id="total-out-display">Rp 0</div>
+              <div class="bal-pill-lbl">Pengeluaran</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tip-card" id="tip-card">
+        <div class="tip-icon">💡</div>
+        <div class="tip-text" id="tip-text">Memuat tips...</div>
+      </div>
+
+      <div class="section-title">⚡ Aksi Cepat</div>
+      <div class="quick-actions">
+        <button class="qa-btn" onclick="openAddModal('out')">
+          <div class="qa-icon" style="background:rgba(255,77,109,0.15)">💸</div>
+          <div class="qa-label">Catat Keluar</div>
+        </button>
+        <button class="qa-btn" onclick="openAddModal('in')">
+          <div class="qa-icon" style="background:rgba(0,214,143,0.15)">💰</div>
+          <div class="qa-label">Catat Masuk</div>
+        </button>
+        <button class="qa-btn" onclick="switchTab('analisa')">
+          <div class="qa-icon" style="background:rgba(124,58,237,0.15)">📊</div>
+          <div class="qa-label">Analisa</div>
+        </button>
+        <button class="qa-btn" onclick="switchTab('investasi')">
+          <div class="qa-icon" style="background:rgba(255,182,39,0.15)">📈</div>
+          <div class="qa-label">Investasi</div>
+        </button>
+      </div>
+
+      <div class="section-title">🕓 Transaksi Terbaru</div>
+      <div class="txn-list" id="txn-list"></div>
+    </div>
+    <button class="add-fab" onclick="openAddModal('out')" aria-label="Tambah transaksi">
+      <i class="ti ti-plus"></i>
+    </button>
+  </div>
+
+  <!-- ═══════════════ ANALISA ═══════════════ -->
+  <div id="screen-analisa" class="screen">
+    <div class="topbar">
+      <div>
+        <div class="topbar-title">Analisa Bulanan</div>
+        <div class="topbar-sub">Ringkasan keuangan kamu</div>
+      </div>
+      <i class="ti ti-calendar" style="font-size:26px;color:var(--violet2)"></i>
+    </div>
+    <div class="scroll-body">
+      <div class="chart-card">
+        <div class="chart-header">
+          <div class="chart-title">Pemasukan vs Pengeluaran</div>
+          <div class="month-tabs">
+            <button class="month-tab active" onclick="selectMonth(this,'3bln')">3 Bln</button>
+            <button class="month-tab" onclick="selectMonth(this,'6bln')">6 Bln</button>
+          </div>
+        </div>
+        <div style="position:relative;height:210px">
+          <canvas id="barChart" role="img" aria-label="Grafik pemasukan vs pengeluaran"></canvas>
+        </div>
+        <div style="display:flex;gap:16px;margin-top:12px;font-size:12px">
+          <span style="display:flex;align-items:center;gap:5px;color:var(--text2)"><span style="width:10px;height:10px;border-radius:2px;background:#00D68F;display:inline-block"></span>Pemasukan</span>
+          <span style="display:flex;align-items:center;gap:5px;color:var(--text2)"><span style="width:10px;height:10px;border-radius:2px;background:#FF4D6D;display:inline-block"></span>Pengeluaran</span>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-header"><div class="chart-title">Distribusi Pengeluaran</div></div>
+        <div style="position:relative;height:220px">
+          <canvas id="donutChart" role="img" aria-label="Distribusi pengeluaran per kategori"></canvas>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px" id="donut-legend"></div>
+      </div>
+
+      <div class="section-title">📦 Per Kategori</div>
+      <div class="cat-grid" id="cat-grid">
+        <div class="cat-card"><div class="cat-icon">🍜</div><div class="cat-name">Makan & Minum</div><div class="cat-amt">Rp 1.480.000</div><div class="cat-bar"><div class="cat-bar-fill" style="width:74%;background:var(--coral)"></div></div></div>
+        <div class="cat-card"><div class="cat-icon">🚗</div><div class="cat-name">Transportasi</div><div class="cat-amt">Rp 650.000</div><div class="cat-bar"><div class="cat-bar-fill" style="width:33%;background:var(--amber)"></div></div></div>
+        <div class="cat-card"><div class="cat-icon">🏠</div><div class="cat-name">Tagihan & Rumah</div><div class="cat-amt">Rp 1.100.000</div><div class="cat-bar"><div class="cat-bar-fill" style="width:55%;background:var(--violet)"></div></div></div>
+        <div class="cat-card"><div class="cat-icon">🎮</div><div class="cat-name">Hiburan</div><div class="cat-amt">Rp 420.000</div><div class="cat-bar"><div class="cat-bar-fill" style="width:21%;background:var(--emerald)"></div></div></div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-header"><div class="chart-title">Tren Tabungan</div></div>
+        <div style="position:relative;height:180px">
+          <canvas id="lineChart" role="img" aria-label="Tren tabungan bulanan"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ INVESTASI ═══════════════ -->
+  <div id="screen-investasi" class="screen">
+    <div class="topbar">
+      <div>
+        <div class="topbar-title">Portofolio Investasi</div>
+        <div class="topbar-sub">Total: Rp 22.500.000</div>
+      </div>
+      <i class="ti ti-trending-up" style="font-size:26px;color:var(--emerald)"></i>
+    </div>
+    <div class="scroll-body">
+      <div class="balance-card invest-top">
+        <div class="bal-label">📈 Total Investasi</div>
+        <div class="bal-amount">Rp 22.500.000</div>
+        <div class="bal-month">+Rp 1.340.000 (↑ 6.3%) total return YTD</div>
+        <div class="bal-row">
+          <div class="bal-pill">
+            <div class="bal-pill-icon">💹</div>
+            <div><div class="bal-pill-val">+6.3%</div><div class="bal-pill-lbl">Return YTD</div></div>
+          </div>
+          <div class="bal-pill">
+            <div class="bal-pill-icon">🏦</div>
+            <div><div class="bal-pill-val">4 Aset</div><div class="bal-pill-lbl">Diversifikasi</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="invest-alloc">
+        <div class="chart-title" style="margin-bottom:14px">Alokasi Portofolio</div>
+        <div class="alloc-row"><div class="alloc-dot" style="background:#7C3AED"></div><div class="alloc-name">Reksa Dana Saham</div><div class="alloc-bar-wrap"><div class="alloc-bar-fill" style="width:40%;background:#7C3AED"></div></div><div class="alloc-pct">40%</div></div>
+        <div class="alloc-row"><div class="alloc-dot" style="background:#00D68F"></div><div class="alloc-name">Obligasi / SBN</div><div class="alloc-bar-wrap"><div class="alloc-bar-fill" style="width:30%;background:#00D68F"></div></div><div class="alloc-pct">30%</div></div>
+        <div class="alloc-row"><div class="alloc-dot" style="background:#FFB627"></div><div class="alloc-name">Emas Digital</div><div class="alloc-bar-wrap"><div class="alloc-bar-fill" style="width:20%;background:#FFB627"></div></div><div class="alloc-pct">20%</div></div>
+        <div class="alloc-row"><div class="alloc-dot" style="background:#FF4D6D"></div><div class="alloc-name">Saham Individu</div><div class="alloc-bar-wrap"><div class="alloc-bar-fill" style="width:10%;background:#FF4D6D"></div></div><div class="alloc-pct">10%</div></div>
+      </div>
+
+      <div class="section-title">💼 Aset Kamu</div>
+      <div class="invest-grid">
+        <div class="invest-card"><div class="invest-icon">📊</div><div class="invest-name">Reksa Dana</div><div class="invest-return pos">↑ +8.2% / tahun</div><div class="invest-val">Rp 9.000.000</div><div class="invest-badge badge-med">Risiko Sedang</div></div>
+        <div class="invest-card"><div class="invest-icon">🏛️</div><div class="invest-name">SBR / SR Bonds</div><div class="invest-return pos">↑ +6.85% / tahun</div><div class="invest-val">Rp 6.750.000</div><div class="invest-badge badge-low">Risiko Rendah</div></div>
+        <div class="invest-card"><div class="invest-icon">🥇</div><div class="invest-name">Emas Digital</div><div class="invest-return pos">↑ +4.1% / tahun</div><div class="invest-val">Rp 4.500.000</div><div class="invest-badge badge-low">Risiko Rendah</div></div>
+        <div class="invest-card"><div class="invest-icon">📱</div><div class="invest-name">BBRI / TLKM</div><div class="invest-return neg">↓ -2.3%</div><div class="invest-val">Rp 2.250.000</div><div class="invest-badge badge-hi">Risiko Tinggi</div></div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-header"><div class="chart-title">Pertumbuhan Investasi</div></div>
+        <div style="position:relative;height:190px">
+          <canvas id="investChart" role="img" aria-label="Pertumbuhan nilai investasi"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ KESEHATAN ═══════════════ -->
+  <div id="screen-kesehatan" class="screen">
+    <div class="topbar">
+      <div>
+        <div class="topbar-title">Kesehatan Keuangan</div>
+        <div class="topbar-sub">Evaluasi finansial kamu</div>
+      </div>
+      <i class="ti ti-heart" style="font-size:26px;color:var(--coral)"></i>
+    </div>
+    <div class="scroll-body">
+      <div class="health-score">
+        <div class="score-ring">
+          <svg viewBox="0 0 76 76" aria-hidden="true">
+            <circle cx="38" cy="38" r="30" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="7"/>
+            <circle cx="38" cy="38" r="30" fill="none" stroke="#00D68F" stroke-width="7"
+              stroke-dasharray="188.5" stroke-dashoffset="56.5" stroke-linecap="round"
+              transform="rotate(-90 38 38)" id="score-circle"/>
+          </svg>
+          <div class="score-number" id="score-number">70</div>
+        </div>
+        <div class="health-info">
+          <div class="health-title">Lumayan Sehat 💪</div>
+          <div class="health-desc">Kamu menabung 23% dari income. Hutang dalam batas aman. Tingkatkan dana darurat!</div>
+        </div>
+      </div>
+
+      <div class="section-title">📐 Metrik Utama</div>
+      <div class="health-metrics">
+        <div class="hm-card"><div class="hm-label">Rasio Tabungan</div><div class="hm-value">23%</div><div class="hm-sub good">✓ Target ≥ 20%</div></div>
+        <div class="hm-card"><div class="hm-label">Rasio Hutang</div><div class="hm-value">28%</div><div class="hm-sub warn">⚠ Batas 30%</div></div>
+        <div class="hm-card"><div class="hm-label">Dana Darurat</div><div class="hm-value">2.1×</div><div class="hm-sub bad">✗ Target 3–6×</div></div>
+        <div class="hm-card"><div class="hm-label">Rasio Investasi</div><div class="hm-value">15%</div><div class="hm-sub good">✓ Bagus!</div></div>
+      </div>
+
+      <div class="section-title">💳 Daftar Hutang</div>
+      <div class="debt-item">
+        <div class="debt-top"><div class="debt-name">🏠 KPR BTN</div><div class="debt-rate">7.2% / thn</div></div>
+        <div class="debt-progress"><div class="debt-progress-fill" style="width:35%"></div></div>
+        <div class="debt-meta"><span>Sisa: Rp 198.000.000</span><span>35% lunas · 15 thn</span></div>
+      </div>
+      <div class="debt-item">
+        <div class="debt-top"><div class="debt-name">🚗 Kredit Motor</div><div class="debt-rate">12% / thn</div></div>
+        <div class="debt-progress"><div class="debt-progress-fill" style="width:68%"></div></div>
+        <div class="debt-meta"><span>Sisa: Rp 4.800.000</span><span>68% lunas · 8 bln</span></div>
+      </div>
+      <div class="debt-item">
+        <div class="debt-top"><div class="debt-name">📱 Cicilan HP</div><div class="debt-rate">0% / thn</div></div>
+        <div class="debt-progress"><div class="debt-progress-fill" style="width:80%;background:linear-gradient(90deg,var(--emerald),#00A36C)"></div></div>
+        <div class="debt-meta"><span>Sisa: Rp 1.200.000</span><span>80% lunas · 3 bln</span></div>
+      </div>
+
+      <div class="section-title">🎯 Rekomendasi</div>
+      <div class="tip-card" style="margin-bottom:8px">
+        <div class="tip-icon">🎯</div>
+        <div class="tip-text"><strong>Prioritaskan</strong> melunasi Kredit Motor (bunga 12%) lebih cepat — bisa hemat Rp 240.000 bunga.</div>
+      </div>
+      <div class="tip-card" style="margin-bottom:24px">
+        <div class="tip-icon">🛡️</div>
+        <div class="tip-text"><strong>Bangun dana darurat</strong> minimal Rp 12.750.000 (3× pengeluaran) di rekening terpisah.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ NAV BAR ═══════════════ -->
+  <nav class="nav-bar" role="navigation" aria-label="Navigasi utama">
+    <button class="nav-item active" id="nav-home" onclick="switchTab('home')" aria-label="Beranda">
+      <i class="ti ti-home" aria-hidden="true"></i><span>Beranda</span>
+    </button>
+    <button class="nav-item" id="nav-analisa" onclick="switchTab('analisa')" aria-label="Analisa">
+      <i class="ti ti-chart-bar" aria-hidden="true"></i><span>Analisa</span>
+    </button>
+    <button class="nav-item" id="nav-investasi" onclick="switchTab('investasi')" aria-label="Investasi">
+      <i class="ti ti-trending-up" aria-hidden="true"></i><span>Investasi</span>
+    </button>
+    <button class="nav-item" id="nav-kesehatan" onclick="switchTab('kesehatan')" aria-label="Kesehatan">
+      <i class="ti ti-heart" aria-hidden="true"></i><span>Kesehatan</span>
+    </button>
+  </nav>
+
+  <!-- ═══════════════ MODAL TAMBAH TRANSAKSI ═══════════════ -->
+  <div class="modal-overlay" id="modal-overlay" role="dialog" aria-modal="true" aria-label="Tambah Transaksi">
+    <div class="modal-sheet">
+      <button class="modal-close" onclick="closeModal()" aria-label="Tutup modal">
+        <i class="ti ti-x"></i>
+      </button>
+      <div class="modal-title">Catat Transaksi</div>
+      <div class="type-toggle">
+        <button class="type-btn active-out" id="btn-out" onclick="setType('out')">💸 Pengeluaran</button>
+        <button class="type-btn" id="btn-in" onclick="setType('in')">💰 Pemasukan</button>
+      </div>
+      <div class="field-label">Jumlah (Rp)</div>
+      <input class="field-input" type="number" id="inp-amount" placeholder="cth. 50000" inputmode="numeric" />
+      <div class="field-label">Keterangan</div>
+      <input class="field-input" type="text" id="inp-desc" placeholder="cth. Makan siang" maxlength="50" />
+      <div class="field-label">Kategori</div>
+      <div class="cat-select" id="cat-select"></div>
+      <button class="submit-btn" onclick="submitTxn()">Simpan Transaksi ✓</button>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast">✓ Transaksi tersimpan!</div>
+
+</div>
+
+<script>
+// ─── STATE ───────────────────────────────────────────────
+const STORAGE_KEY = 'fintrack_txns_v1';
+let transactions = [];
+let currentType = 'out';
+let selectedCat = '';
+let chartsInited = false;
+let investInited = false;
+
+const catsOut = ['Makan','Transport','Tagihan','Hiburan','Belanja','Kesehatan','Lainnya'];
+const catsIn  = ['Gaji','Sampingan','Investasi','Transfer','Lainnya'];
+const catIcons = {
+  Makan:'🍜',Transport:'🚗',Tagihan:'⚡',Hiburan:'🎮',Belanja:'🛍️',
+  Kesehatan:'💊',Gaji:'💼',Sampingan:'🎨',Investasi:'📈',Transfer:'💸',Lainnya:'📝'
+};
+
+// ─── STORAGE ─────────────────────────────────────────────
+function saveData() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions)); } catch(e){} }
+function loadData() {
+  try {
+    const d = localStorage.getItem(STORAGE_KEY);
+    if (d) { transactions = JSON.parse(d); return; }
+  } catch(e){}
+  // default sample data
+  transactions = [
+    {id:1,type:'out',amount:45000,desc:'Makan Siang',cat:'Makan',icon:'🍜',date:'Hari ini',ts:Date.now()},
+    {id:2,type:'in',amount:8500000,desc:'Gaji Bulan Juni',cat:'Gaji',icon:'💼',date:'1 Jun',ts:Date.now()-86400000},
+    {id:3,type:'out',amount:350000,desc:'Token Listrik',cat:'Tagihan',icon:'⚡',date:'1 Jun',ts:Date.now()-86400000},
+    {id:4,type:'out',amount:150000,desc:'Bensin Motor',cat:'Transport',icon:'⛽',date:'30 Mei',ts:Date.now()-172800000},
+    {id:5,type:'out',amount:89000,desc:'Netflix & Spotify',cat:'Hiburan',icon:'🎵',date:'28 Mei',ts:Date.now()-259200000},
+    {id:6,type:'in',amount:500000,desc:'Freelance Design',cat:'Sampingan',icon:'🎨',date:'27 Mei',ts:Date.now()-345600000},
+  ];
+  saveData();
+}
+
+// ─── COMPUTED ────────────────────────────────────────────
+function getTotals() {
+  const totalIn  = transactions.filter(t=>t.type==='in').reduce((s,t)=>s+t.amount,0);
+  const totalOut = transactions.filter(t=>t.type==='out').reduce((s,t)=>s+t.amount,0);
+  return { totalIn, totalOut, saldo: totalIn - totalOut };
+}
+function formatRp(n) { return 'Rp '+Math.abs(n).toLocaleString('id-ID'); }
+
+// ─── GREETING ────────────────────────────────────────────
+function initGreeting() {
+  const h = new Date().getHours();
+  const badge = h<11?'🌅 Selamat Pagi':h<15?'☀️ Selamat Siang':h<18?'🌤️ Selamat Sore':'🌙 Selamat Malam';
+  document.getElementById('greeting-badge').textContent = badge;
+  const days = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+  const months = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+  const now = new Date();
+  document.getElementById('topbar-date').textContent =
+    days[now.getDay()]+', '+now.getDate()+' '+months[now.getMonth()]+' '+now.getFullYear();
+}
+
+// ─── RENDER HOME ─────────────────────────────────────────
+function renderHome() {
+  const { totalIn, totalOut, saldo } = getTotals();
+  document.getElementById('saldo-display').textContent = formatRp(saldo);
+  document.getElementById('total-in-display').textContent = formatRp(totalIn);
+  document.getElementById('total-out-display').textContent = formatRp(totalOut);
+  const pct = totalIn > 0 ? (((saldo) / totalIn) * 100).toFixed(1) : 0;
+  document.getElementById('saldo-delta').textContent =
+    saldo >= 0 ? `Hemat ${pct}% dari pemasukan ✓` : `Defisit ${Math.abs(pct)}% dari pemasukan ⚠`;
+  renderTips(totalIn, totalOut);
+  renderTxnList();
+}
+
+function renderTips(totalIn, totalOut) {
+  const tips = [
+    `<strong>Tips Bulan Ini:</strong> Kamu sudah mencatat ${transactions.length} transaksi. Terus semangat pantau keuanganmu!`,
+    `<strong>Ingat 50-30-20:</strong> 50% kebutuhan, 30% keinginan, 20% tabungan & investasi.`,
+    `<strong>Dana Darurat:</strong> Pastikan punya minimal 3× pengeluaran bulanan sebagai penyangga.`,
+    `<strong>Investasi Rutin:</strong> Sisihkan minimal 10% penghasilan setiap bulan sebelum membelanjakan.`,
+  ];
+  document.getElementById('tip-text').innerHTML = tips[Math.floor(Date.now()/86400000) % tips.length];
+}
+
+function renderTxnList() {
+  const el = document.getElementById('txn-list');
+  const recent = transactions.slice(0, 8);
+  if (recent.length === 0) {
+    el.innerHTML = '<div style="text-align:center;padding:32px;color:var(--text3);font-size:14px">Belum ada transaksi.<br>Catat transaksi pertamamu! 👆</div>';
+    return;
+  }
+  el.innerHTML = recent.map(t => `
+    <div class="txn-item">
+      <div class="txn-icon" style="background:${t.type==='in'?'rgba(0,214,143,0.15)':'rgba(255,77,109,0.12)'}">${t.icon||'💳'}</div>
+      <div class="txn-info">
+        <div class="txn-name">${t.desc}</div>
+        <div class="txn-cat">${t.cat} · ${t.date}</div>
+      </div>
+      <div class="txn-amount ${t.type}">${t.type==='in'?'+':'−'}${formatRp(t.amount)}</div>
+    </div>`).join('');
+}
+
+// ─── TABS ─────────────────────────────────────────────────
+function switchTab(tab) {
+  ['home','analisa','investasi','kesehatan'].forEach(t => {
+    const s = document.getElementById('screen-'+t);
+    const n = document.getElementById('nav-'+t);
+    s.classList.remove('active');
+    s.style.display = 'none';
+    if (n) n.classList.remove('active');
+  });
+  const active = document.getElementById('screen-'+tab);
+  active.style.display = 'flex';
+  requestAnimationFrame(() => active.classList.add('active'));
+  const nav = document.getElementById('nav-'+tab);
+  if (nav) nav.classList.add('active');
+  if (tab === 'analisa') setTimeout(initCharts, 120);
+  if (tab === 'investasi') setTimeout(initInvestChart, 120);
+  if (tab === 'home') renderHome();
+}
+
+// ─── MODAL ────────────────────────────────────────────────
+function openAddModal(type) {
+  currentType = type;
+  setType(type);
+  document.getElementById('inp-amount').value = '';
+  document.getElementById('inp-desc').value = '';
+  document.getElementById('modal-overlay').classList.add('open');
+  setTimeout(() => document.getElementById('inp-amount').focus(), 300);
+}
+function closeModal() { document.getElementById('modal-overlay').classList.remove('open'); }
+function setType(type) {
+  currentType = type;
+  document.getElementById('btn-out').className = 'type-btn' + (type==='out'?' active-out':'');
+  document.getElementById('btn-in').className  = 'type-btn' + (type==='in' ?' active-in':'');
+  renderCatChips(type === 'in' ? catsIn : catsOut);
+}
+function renderCatChips(cats) {
+  selectedCat = cats[0];
+  document.getElementById('cat-select').innerHTML = cats.map(c =>
+    `<button class="cat-chip${c===selectedCat?' selected':''}" onclick="selectCat(this,'${c}')">${c}</button>`
+  ).join('');
+}
+function selectCat(el, cat) {
+  selectedCat = cat;
+  document.querySelectorAll('.cat-chip').forEach(e => e.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+function submitTxn() {
+  const amtEl = document.getElementById('inp-amount');
+  const amt = parseInt(amtEl.value) || 0;
+  if (!amt || amt <= 0) { amtEl.style.borderColor = 'var(--coral)'; amtEl.focus(); return; }
+  amtEl.style.borderColor = '';
+  const desc = document.getElementById('inp-desc').value.trim() || 'Transaksi';
+  const now = new Date();
+  const dateStr = 'Baru saja';
+  transactions.unshift({
+    id: Date.now(), type: currentType, amount: amt, desc, cat: selectedCat,
+    icon: catIcons[selectedCat] || '💳', date: dateStr, ts: Date.now()
+  });
+  saveData();
+  renderHome();
+  closeModal();
+  showToast(currentType === 'in' ? '✓ Pemasukan dicatat!' : '✓ Pengeluaran dicatat!');
+  chartsInited = false; // force chart refresh next visit
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ─── CLOSE MODAL ON BACKDROP ─────────────────────────────
+document.getElementById('modal-overlay').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+// ─── CHARTS ───────────────────────────────────────────────
+function initCharts() {
+  if (chartsInited) return;
+  chartsInited = true;
+
+  new Chart(document.getElementById('barChart'), {
+    type: 'bar',
+    data: {
+      labels: ['April', 'Mei', 'Juni'],
+      datasets: [
+        { label:'Pemasukan', data:[7200000,8100000,8500000], backgroundColor:'#00D68F', borderRadius:8, borderSkipped:false },
+        { label:'Pengeluaran', data:[5800000,6200000,4250000], backgroundColor:'#FF4D6D', borderRadius:8, borderSkipped:false }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend:{display:false}, tooltip:{callbacks:{label:v=>'Rp '+v.raw.toLocaleString('id-ID')}} },
+      scales: {
+        x: { grid:{display:false}, ticks:{color:'#6B7AB8',font:{size:11}} },
+        y: { grid:{color:'rgba(255,255,255,0.05)'}, ticks:{color:'#6B7AB8',font:{size:10},callback:v=>'Rp'+(v/1000000).toFixed(1)+'jt'} }
+      }
+    }
+  });
+
+  const donutColors = ['#FF4D6D','#7C3AED','#FFB627','#00D68F','#A8B2E0'];
+  const donutLabels = ['Makan','Tagihan','Transport','Hiburan','Lainnya'];
+  const donutData   = [34.8, 25.8, 21.2, 9.9, 8.2];
+  new Chart(document.getElementById('donutChart'), {
+    type: 'doughnut',
+    data: { labels:donutLabels, datasets:[{ data:donutData, backgroundColor:donutColors, borderWidth:0, hoverOffset:8 }] },
+    options: {
+      responsive:true, maintainAspectRatio:false, cutout:'68%',
+      plugins:{ legend:{display:false}, tooltip:{callbacks:{label:v=>v.label+': '+v.raw+'%'}} }
+    }
+  });
+  document.getElementById('donut-legend').innerHTML = donutLabels.map((l,i) =>
+    `<span style="display:flex;align-items:center;gap:4px;font-size:11px;color:var(--text2)"><span style="width:9px;height:9px;border-radius:2px;background:${donutColors[i]};display:inline-block"></span>${l} ${donutData[i]}%</span>`
+  ).join('');
+
+  new Chart(document.getElementById('lineChart'), {
+    type: 'line',
+    data: {
+      labels: ['Jan','Feb','Mar','Apr','Mei','Jun'],
+      datasets: [{ label:'Tabungan', data:[1200000,980000,1450000,1800000,1900000,2150000], borderColor:'#7C3AED', backgroundColor:'rgba(124,58,237,0.12)', fill:true, tension:0.4, pointBackgroundColor:'#7C3AED', pointRadius:5 }]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false}, tooltip:{callbacks:{label:v=>'Rp '+v.raw.toLocaleString('id-ID')}} },
+      scales:{
+        x:{ grid:{display:false}, ticks:{color:'#6B7AB8',font:{size:11}} },
+        y:{ grid:{color:'rgba(255,255,255,0.05)'}, ticks:{color:'#6B7AB8',font:{size:10},callback:v=>'Rp'+(v/1000000).toFixed(1)+'jt'} }
+      }
+    }
+  });
+}
+
+function initInvestChart() {
+  if (investInited) return;
+  investInited = true;
+  new Chart(document.getElementById('investChart'), {
+    type: 'line',
+    data: {
+      labels: ['Jan','Feb','Mar','Apr','Mei','Jun'],
+      datasets: [{ label:'Nilai Investasi', data:[18500000,19200000,18900000,20100000,21500000,22500000], borderColor:'#00D68F', backgroundColor:'rgba(0,214,143,0.1)', fill:true, tension:0.4, pointBackgroundColor:'#00D68F', pointRadius:5 }]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false}, tooltip:{callbacks:{label:v=>'Rp '+v.raw.toLocaleString('id-ID')}} },
+      scales:{
+        x:{ grid:{display:false}, ticks:{color:'#6B7AB8',font:{size:11}} },
+        y:{ grid:{color:'rgba(255,255,255,0.05)'}, ticks:{color:'#6B7AB8',font:{size:10},callback:v=>'Rp'+(v/1000000).toFixed(0)+'jt'} }
+      }
+    }
+  });
+}
+
+function selectMonth(el) {
+  document.querySelectorAll('.month-tab').forEach(e => e.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ─── SERVICE WORKER ───────────────────────────────────────
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  });
+}
+
+// ─── INIT ─────────────────────────────────────────────────
+loadData();
+initGreeting();
+renderHome();
+</script>
+</body>
+</html>

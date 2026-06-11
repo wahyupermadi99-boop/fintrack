@@ -1,0 +1,26 @@
+{
+  "name": "FinTrack - Keuangan Pribadi",
+  "short_name": "FinTrack",
+  "description": "Aplikasi pencatat keuangan pribadi lengkap dengan analisa bulanan, investasi, dan skor kesehatan keuangan.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0A0E27",
+  "theme_color": "#7C3AED",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["finance", "productivity"],
+  "lang": "id"
+}
